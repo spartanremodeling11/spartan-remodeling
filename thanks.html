@@ -9,9 +9,31 @@
   gtag('js', new Date());
 </script>
 <!-- End Google tag -->
-<!-- Event snippet for Request quote conversion page -->
+<!-- Event snippet for Request quote conversion page.
+     Counts a lead only right after a real form submission: script.js saves
+     the lead (ID, phone, email) when a form is sent, and this uses it once.
+     Refreshes, Back-button visits and direct visits don't count. -->
 <script>
-  gtag('event', 'conversion', {'send_to': 'AW-18579681405/vKMCCLrw_7wdEP3gvZtF'});
+  (function () {
+    var lead = null;
+    try {
+      lead = JSON.parse(sessionStorage.getItem('sp_lead') || 'null');
+      sessionStorage.removeItem('sp_lead');
+    } catch (e) { lead = null; }
+    if (!lead || !lead.id || !lead.t || Date.now() - lead.t > 30 * 60 * 1000) return;
+
+    // Enhanced conversions: Google hashes these before sending them
+    var userData = {};
+    if (lead.phone) userData.phone_number = lead.phone;
+    if (lead.email) userData.email = lead.email;
+    if (userData.phone_number || userData.email) gtag('set', 'user_data', userData);
+
+    gtag('event', 'conversion', {
+      'send_to': 'AW-18579681405/vKMCCLrw_7wdEP3gvZtF',
+      'transaction_id': lead.id
+    });
+    window.spLeadId = lead.id;
+  })();
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -37,7 +59,7 @@
 !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '2496650784477323');
 fbq('track', 'PageView');
-fbq('track', 'Lead');
+if (window.spLeadId) fbq('track', 'Lead', {}, {eventID: window.spLeadId});
 </script>
 <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2496650784477323&amp;ev=PageView&amp;noscript=1"></noscript>
 <!-- End Meta Pixel -->

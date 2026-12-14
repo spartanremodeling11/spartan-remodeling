@@ -344,15 +344,117 @@ document.addEventListener('DOMContentLoaded', function () {
 
 /* =====================================================
    GOOGLE ADS — count taps on the phone number
-   Every "Call" or "Text" tap on a tel: or sms: link counts
-   as a "Click to call" conversion in Google Ads.
+   The first tap on a tel: (call) link on each page counts
+   once as a "Click to call" conversion in Google Ads.
+   Taps on sms: (text) links send a plain "text_tap" event
+   that is not a conversion.
+   A tap only opens the phone app, so this is not proof of
+   a real call; keep "Click to call" as a Secondary action.
    ===================================================== */
+var spCallTapCounted = false;
 document.addEventListener('click', function (e) {
   var a = e.target.closest && e.target.closest('a[href^="tel:"], a[href^="sms:"]');
   if (!a || typeof window.gtag !== 'function') return;
-  window.gtag('event', 'conversion', {
-    send_to: 'AW-18579681405/oIM1COSl-7wdEP3gvZtF',
-    value: 1.0,
-    currency: 'USD'
-  });
+  if (a.getAttribute('href').indexOf('sms:') === 0) {
+    window.gtag('event', 'text_tap');
+    return;
+  }
+  if (spCallTapCounted) return;
+  spCallTapCounted = true;
+  window.gtag('event', 'conversion', { send_to: 'AW-18579681405/oIM1COSl-7wdEP3gvZtF' });
 });
+
+/* =====================================================
+   LEAD TRACKING — count each real request once, and put
+   the ad it came from into Seth's lead email.
+   1. When someone arrives from an ad (the link has gclid,
+      gbraid, wbraid, fbclid or utm_ tags), save those tags
+      in their browser for 90 days.
+   2. When a Web3Forms form is sent, give it a lead ID and
+      add the saved ad tags as hidden fields, so the email
+      shows them. Visitors who didn't come from an ad send
+      only the lead ID.
+   3. Hand the lead ID, phone and email to thanks.html,
+      which counts the Google Ads conversion exactly once.
+   ===================================================== */
+(function () {
+  var ATTR_KEY = 'sp_attr';
+  var ATTR_FIELDS = ['gclid', 'gbraid', 'wbraid', 'fbclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+  var ATTR_EXTRA = ['landing_page', 'ad_click_time'];
+  var ATTR_MAX_AGE = 90 * 24 * 60 * 60 * 1000;
+
+  function getStore(kind) { try { return window[kind] || null; } catch (e) { return null; } }
+  var local = getStore('localStorage');
+  var session = getStore('sessionStorage');
+
+  // 1. Save the ad tags from the landing URL (the latest ad visit wins)
+  try {
+    var params = new URLSearchParams(window.location.search);
+    var found = {}, any = false;
+    ATTR_FIELDS.forEach(function (k) {
+      var v = params.get(k);
+      if (v) { found[k] = v.slice(0, 200); any = true; }
+    });
+    if (any && local) {
+      found.landing_page = window.location.pathname.slice(0, 200);
+      found.ad_click_time = new Date().toISOString();
+      found.saved = Date.now();
+      local.setItem(ATTR_KEY, JSON.stringify(found));
+    }
+  } catch (e) {}
+
+  function readAttr() {
+    if (!local) return null;
+    try {
+      var a = JSON.parse(local.getItem(ATTR_KEY) || 'null');
+      if (!a || !a.saved || Date.now() - a.saved > ATTR_MAX_AGE) { local.removeItem(ATTR_KEY); return null; }
+      return a;
+    } catch (e) { return null; }
+  }
+
+  function setHidden(form, name, value) {
+    var input = form.querySelector('input[name="' + name + '"]');
+    if (!input) {
+      input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = name;
+      form.appendChild(input);
+    }
+    input.value = value;
+  }
+
+  // Phone in the +1XXXXXXXXXX format Google expects ('' if it isn't a US number)
+  function toE164(raw) {
+    var d = String(raw || '').replace(/\D/g, '');
+    if (d.length === 10) return '+1' + d;
+    if (d.length === 11 && d.charAt(0) === '1') return '+' + d;
+    return '';
+  }
+
+  // 2 and 3. Runs only after the browser's required-field checks pass
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form || !form.matches || !form.matches('form[action*="web3forms"]')) return;
+    try {
+      var id = 'SW-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+      setHidden(form, 'lead_id', id);
+
+      var attr = readAttr();
+      if (attr) {
+        ATTR_FIELDS.concat(ATTR_EXTRA).forEach(function (k) { if (attr[k]) setHidden(form, k, attr[k]); });
+      }
+
+      var phoneEl = form.querySelector('input[name="phone"]');
+      var emailEl = form.querySelector('input[name="email"]');
+      var email = emailEl ? emailEl.value.trim().toLowerCase() : '';
+      if (session) {
+        session.setItem('sp_lead', JSON.stringify({
+          id: id,
+          t: Date.now(),
+          phone: toE164(phoneEl ? phoneEl.value : ''),
+          email: email.indexOf('@') > 0 ? email : ''
+        }));
+      }
+    } catch (err) {}
+  }, true);
+})();
