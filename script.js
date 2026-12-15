@@ -26,7 +26,6 @@ var SPARTAN = {
     tiers: { 1: 1500, 2: 2800, 3: 4050, 4: 5200, 5: 6500, 6: 7800, 7: 9100 },
     perWindow8Plus: 1300,   // price per window for 8 or more (the 4-7 totals above are also $1,300 a window)
     upstairsEach: 75,       // extra per second-story window
-    cashDiscount: 0.10,     // 10% off for cash/check instead of financing
     maxWindows: 40
   },
 
@@ -61,7 +60,7 @@ function spFreeMiles(n) {
 }
 
 // Price for a job. zip is optional.
-function spPrice(n, up, cash, zip) {
+function spPrice(n, up, cash, zip) {  // "cash" is no longer used: same price however they pay
   var p = SPARTAN.prices;
   var base = n <= 7 ? p.tiers[n] : n * p.perWindow8Plus;
   var upCost = up * p.upstairsEach;
@@ -83,8 +82,7 @@ function spPrice(n, up, cash, zip) {
   }
 
   var subtotal = base + upCost + travel.cost - founding;
-  var cashOff = cash ? Math.round(subtotal * p.cashDiscount) : 0;
-  return { base: base, upCost: upCost, founding: founding, travel: travel, cashOff: cashOff, total: subtotal - cashOff };
+  return { base: base, upCost: upCost, founding: founding, travel: travel, total: subtotal };
 }
 
 function spQuery(name) {
@@ -172,11 +170,10 @@ document.addEventListener('DOMContentLoaded', function () {
     var nOut = document.getElementById('nOut');
     var upOut = document.getElementById('upOut');
 
-    function payIsCash() { var c = est.querySelector('input[name="payment_preference"]:checked'); return c && c.value === 'Cash or check'; }
 
     function draw() {
       var zip = zipInput.value.trim();
-      var r = spPrice(n, up, payIsCash(), zip);
+      var r = spPrice(n, up, false, zip);
       spSetText(nOut, n);
       spSetText(upOut, up);
       spSetText(document.getElementById('lnBaseLabel'), n + (n === 1 ? ' window' : ' windows') + ', installed');
@@ -189,8 +186,6 @@ document.addEventListener('DOMContentLoaded', function () {
       document.getElementById('rowFounding').hidden = r.founding === 0;
       spSetText(document.getElementById('lnFoundingLabel'), 'Founding discount ($' + SPARTAN.founding.perWindow + ' × ' + n + ')');
       spSetText(document.getElementById('lnFounding'), '−' + spMoney(r.founding));
-      document.getElementById('rowCash').hidden = r.cashOff === 0;
-      spSetText(document.getElementById('lnCash'), '−' + spMoney(r.cashOff));
       spSetText(document.getElementById('lnTotal'), spMoney(r.total));
       spSetText(document.getElementById('travelNote'), r.travel.note);
       document.getElementById('nMinus').disabled = n <= 1;
@@ -212,7 +207,6 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('upMinus').addEventListener('click', function () { if (up > 0) { up--; draw(); } });
     document.getElementById('upPlus').addEventListener('click', function () { if (up < n) { up++; draw(); } });
     zipInput.addEventListener('input', draw);
-    est.querySelectorAll('input[name="payment_preference"]').forEach(function (r) { r.addEventListener('change', draw); });
     draw();
   }
 });

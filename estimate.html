@@ -180,10 +180,10 @@ fbq('track', 'PageView');
       </div>
       <fieldset class="choice-group">
         <legend>How would you pay?</legend>
-        <label class="choice"><input type="radio" name="payment_preference" value="Financing" checked><span>Financing<small>with approved credit</small></span></label>
-        <label class="choice"><input type="radio" name="payment_preference" value="Cash or check"><span>Cash or check<small>10% off</small></span></label>
+        <label class="choice"><input type="radio" name="payment_preference" value="Financing" checked><span>Financing<small>subject to credit approval</small></span></label>
+        <label class="choice"><input type="radio" name="payment_preference" value="Cash or check"><span>Cash or check<small>or Zelle, bank transfer or card</small></span></label>
       </fieldset>
-      <p class="est-hint">Paying by credit card adds a 3% surcharge. No surcharge on debit cards, bank transfer, check or Zelle.</p>
+      <p class="est-hint">Same price however you pay. Paying by credit card adds a 3% surcharge. No surcharge on financing, debit cards, bank transfer, check or Zelle.</p>
       <div class="field">
         <label for="zip" class="est-label" style="margin:0">Your ZIP code</label>
         <input id="zip" type="text" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="e.g. 76028">
@@ -197,7 +197,6 @@ fbq('track', 'PageView');
         <div class="line" id="rowUp" hidden><span id="lnUpLabel">Upstairs</span><span id="lnUp">$0</span></div>
         <div class="line" id="rowTravel" hidden><span>Travel</span><span id="lnTravel">$0</span></div>
         <div class="line save" id="rowFounding"><span id="lnFoundingLabel">Founding discount</span><span id="lnFounding">&minus;$1,500</span></div>
-        <div class="line save" id="rowCash" hidden><span>Cash discount (10%)</span><span id="lnCash">$0</span></div>
         <div class="total"><strong>Your estimate</strong><output id="lnTotal">$5,000</output></div>
         <p class="fine">Includes install, trim, caulk and hauling off the old windows. Final price confirmed after a 15-minute measure and my supplier&rsquo;s quote.</p>
       </div>
@@ -277,9 +276,8 @@ fbq('track', 'PageView');
         <ul>
           <li>Second-story windows are $75 more each.</li>
           <li data-founding><strong>Founding customers:</strong> $300 off every window for the first 10 homes or through Jan 31, 2027.</li>
-          <li>Pay by cash or check and take 10% off.</li>
-          <li>Financing is available, subject to credit approval.</li>
-          <li>Paying by credit card adds a 3% surcharge. No surcharge on debit cards, bank transfer, check or Zelle.</li>
+          <li>Same price however you pay. Financing is available, subject to credit approval.</li>
+          <li>Paying by credit card adds a 3% surcharge. No surcharge on financing, debit cards, bank transfer, check or Zelle.</li>
           <li>Example: 10 windows, all downstairs, is $13,000 before any discount.</li>
         </ul>
         <a class="btn btn-navy" href="#estimator" style="margin-top:20px">Price my house</a>
